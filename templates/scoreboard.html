@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% set is_admin = is_admin %}
+{% block title %}Scoreboard — CricScore{% endblock %}
+{% block content %}
+
+{% if not match %}
+<div class="empty" style="padding:5rem 1.5rem">
+  <span class="ei" style="font-size:3.5rem">🏏</span>
+  <h2 class="display" style="font-size:1.3rem;margin-bottom:.75rem;color:var(--g1)">No Active Match</h2>
+  <p class="muted" style="margin-bottom:1.5rem">Waiting for a match to start...</p>
+  {% if is_admin %}
+    <a href="/dashboard" class="btn btn-primary">Start a Match</a>
+  {% else %}
+    <a href="/" class="btn btn-outline">← Back Home</a>
+  {% endif %}
+</div>
+
+{% else %}
+
+<div class="page-grid">
+
+  <!-- ── LEFT: Scoreboard ───────────────────────────────── -->
+  <div>
+
+    <!-- Main Score Box -->
+    <div class="sb-wrap">
+      <div class="sb-head">
+        <!-- Match info row -->
+        <div class="flex" style="justify-content:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem">
+          {% if match.result == 'In Progress' %}
+            <span class="badge-live"><span class="live-dot"></span> LIVE</span>
+          {% else %}
+            <span class="badge-done">Completed</span>
+          {% endif %}
+          <span class="muted ui small">{{ match.overs }}-over {{ match.format|upper }}</span>
+          <span class="muted ui small">Inn. {{ match.innings }}/2</span>
+        </div>
+
+        <!-- Team names -->
+        <div class="sb-teams">
+          <strong>{{ match.team1 }}</strong>
+          <span class="vs">VS</span>
+          <strong>{{ match.team2 }}</strong>
+        </div>
+
+        <!-- Target bar (2nd innings) -->
+        {% if match.innings == 2 %}
+        <div style="margin-top:.6rem">
+          <div class="target-bar">
+            TARGET: {{ match.target }} &nbsp;|&nbsp;
+            {{ match.current_batting_team }} need <span id="runs-needed">{{ match.target - match.team2_score }}</span> more
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Score -->
+        <div class="sb-score" id="score-display">
+          {% if match.innings == 1 %}{{ match.team1_score }}/{{ match.team1_wickets }}
+          {% else %}{{ match.team2_score }}/{{ match.team2_wickets }}{% endif %}
+        </div>
+
+        <!-- Meta row -->
+        <div class="sb-meta">
+          <div class="sb-meta-item">
+            <div class="lbl">Overs</div>
+            <div class="val" id="overs-val">
+              {% if match.innings == 1 %}{{ match.team1_balls // 6 }}.{{ match.team1_balls % 6 }}
+              {% else %}{{ match.team2_balls // 6 }}.{{ match.team2_balls % 6 }}{% endif %}
+              / {{ match.overs }}
+            </div>
+          </div>
+          <div class="sb-meta-item">
+            <div class="lbl">Run Rate</div>
+            <div class="val" id="rr-val">
+              {% set balls = match.team1_balls if match.innings == 1 else match.team2_balls %}
+              {% set score = match.team1_score if match.innings == 1 else match.team2_score %}
+              {% if balls > 0 %}{{ "%.2f"|format(score / (balls/6)) }}{% else %}0.00{% endif %}
+            </div>
+          </div>
+          <div class="sb-meta-item">
+            <div class="lbl">Extras</div>
+            <div class="val" id="extras-val">{{ match.extras }}</div>
+          </div>
+          <div class="sb-meta-item">
+            <div class="lbl">Balls Left</div>
+            <div class="val" style="color:var(--orange)">
+              {% if match.innings == 1 %}{{ (match.overs*6) - match.team1_balls }}
+              {% else %}{{ (match.overs*6) - match.team2_balls }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1st innings summary bar -->
+      {% if match.innings == 2 %}
+      <div class="inn1-bar">
+        <span class="ui small muted">1ST INNINGS</span>
+        <strong>{{ match.team1 }}: {{ match.team1_score }}/{{ match.team1_wickets }}</strong>
+      </div>
+      {% endif %}
+
+      <!-- Stat grid -->
+      <div class="stat-grid">
+        <div class="stat-box"><div class="sv">{{ match.wides }}</div><div class="sl">Wides</div></div>
+        <div class="stat-box"><div class="sv">{{ match.no_balls }}</div><div class="sl">No Balls</div></div>
+        <div class="stat-box"><div class="sv">{{ match.extras }}</div><div class="sl">Extras</div></div>
+        <div class="stat-box"><div class="sv">
+          {% if match.innings == 1 %}{{ match.team1_balls // 6 }}.{{ match.team1_balls % 6 }}
+          {% else %}{{ match.team2_balls // 6 }}.{{ match.team2_balls % 6 }}{% endif %}
+        </div><div class="sl">Overs Done</div></div>
+      </div>
+    </div>
+
+    <!-- Batting scorecard -->
+    <div class="card mb1">
+      <div class="card-head">
+        <span class="card-title">🏏 Batting — {{ match.team1 if match.innings == 1 else match.team2 }}</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Batsman</th>
+              <th class="num">R</th>
+              <th class="num">B</th>
+              <th class="num">4s</th>
+              <th class="num">6s</th>
+              <th class="num">SR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% set bat_players = team1_players if match.innings == 1 else team2_players %}
+            {% set shown = namespace(count=0) %}
+            {% for p in bat_players %}
+              {% if p.balls > 0 or p.is_out %}
+              {% set shown.count = shown.count + 1 %}
+              <tr>
+                <td class="{{ 'p-out' if p.is_out else 'p-bat' }}">
+                  {{ p.player_name }}{% if p.is_out %} <span style="color:var(--red);font-size:.75rem">†</span>{% endif %}
+                </td>
+                <td class="num">{{ p.runs }}</td>
+                <td class="num col-mu">{{ p.balls }}</td>
+                <td class="num col-b">{{ p.fours }}</td>
+                <td class="num col-go">{{ p.sixes }}</td>
+                <td class="num">{% if p.balls > 0 %}{{ "%.1f"|format((p.runs/p.balls)*100) }}{% else %}—{% endif %}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+            {% if shown.count == 0 %}
+            <tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--g2);font-family:var(--font-ui)">No balls faced yet</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bowling stats -->
+    {% set bowl_players = team2_players if match.innings == 1 else team1_players %}
+    {% set has_bowlers = namespace(yes=false) %}
+    {% for p in bowl_players %}{% if p.wickets > 0 %}{% set has_bowlers.yes = true %}{% endif %}{% endfor %}
+
+    {% if has_bowlers.yes %}
+    <div class="card mb1">
+      <div class="card-head">
+        <span class="card-title">🎯 Bowling — {{ match.team2 if match.innings == 1 else match.team1 }}</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr><th>Bowler</th><th class="num">Wickets</th></tr></thead>
+          <tbody>
+            {% for p in bowl_players %}{% if p.wickets > 0 %}
+            <tr>
+              <td>{{ p.player_name }}</td>
+              <td class="num col-r">{{ p.wickets }}W</td>
+            </tr>
+            {% endif %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Result -->
+    <div id="result-container">
+      {% if match.result != 'In Progress' %}
+      <div class="result-banner">
+        <div style="font-size:2rem;margin-bottom:.6rem">🏆</div>
+        <div class="result-text">{{ match.result }}</div>
+        <div class="muted ui small mt05">MATCH COMPLETE</div>
+        {% if is_admin %}
+        <div class="mt1"><a href="/dashboard" class="btn btn-primary btn-sm">New Match</a></div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT: Admin Controls OR Public refresh info ───── -->
+  <div>
+
+    {% if is_admin and match.result == 'In Progress' %}
+
+    <!-- Admin control panel -->
+    <div class="ctrl mb1">
+      <div class="ctrl-title">🎮 Match Control</div>
+
+      <div class="form-group">
+        <label class="form-label">Batsman</label>
+        <div class="sel-wrap">
+          <select id="batsman-select" class="form-input">
+            <option value="">— Select Batsman —</option>
+            {% for p in players_bat %}{% if not p.is_out %}
+            <option value="{{ p.id }}" {{ 'selected' if current_batsman and current_batsman.id == p.id }}>
+              {{ p.player_name }}{% if p.balls > 0 %} · {{ p.runs }}({{ p.balls }}){% endif %}
+            </option>
+            {% endif %}{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Bowler</label>
+        <div class="sel-wrap">
+          <select id="bowler-select" class="form-input">
+            <option value="">— Select Bowler —</option>
+            {% for p in players_bowl %}
+            <option value="{{ p.id }}" {{ 'selected' if current_bowler and current_bowler.id == p.id }}>
+              {{ p.player_name }}{% if p.wickets > 0 %} · {{ p.wickets }}W{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:1rem">⚡ Ball Event</div>
+      <div class="ev-grid">
+        <button class="ev-btn e0" onclick="CS.sendEvent('0')">0<span class="sub">dot</span></button>
+        <button class="ev-btn e1" onclick="CS.sendEvent('1')">1<span class="sub">run</span></button>
+        <button class="ev-btn e2" onclick="CS.sendEvent('2')">2<span class="sub">runs</span></button>
+        <button class="ev-btn e3" onclick="CS.sendEvent('3')">3<span class="sub">runs</span></button>
+        <button class="ev-btn e4" onclick="CS.sendEvent('4')">4<span class="sub">four</span></button>
+        <button class="ev-btn e6" onclick="CS.sendEvent('6')">6<span class="sub">six!</span></button>
+        <button class="ev-btn eW" onclick="CS.sendEvent('wicket')">W<span class="sub">wicket</span></button>
+        <button class="ev-btn eWd" onclick="CS.sendEvent('wide')">Wd<span class="sub">wide</span></button>
+        <button class="ev-btn eNb" onclick="CS.sendEvent('no_ball')">Nb<span class="sub">no ball</span></button>
+      </div>
+
+      <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+        <div class="ctrl-title">📋 This Over</div>
+        <div id="ball-track" class="ball-track" style="overflow-x:auto;flex-wrap:wrap"></div>
+      </div>
+
+      <div class="mt1">
+        <button onclick="CS.resetMatch()" class="btn btn-danger btn-sm">🔄 Reset Match</button>
+      </div>
+    </div>
+
+    <!-- Current batsman quick stats -->
+    <div class="card mb1">
+      <div class="card-head"><span class="card-title">At Crease</span></div>
+      <div class="card-body">
+        <div style="font-family:var(--font-ui);font-size:.9rem;color:var(--green);margin-bottom:.75rem" id="bat-name">Select batsman above</div>
+        <div class="mini-stats">
+          <div class="mini-box"><div class="mini-val" id="bat-runs">—</div><div class="mini-lbl">Runs</div></div>
+          <div class="mini-box"><div class="mini-val" id="bat-sr" style="color:var(--green)">—</div><div class="mini-lbl">Strike Rate</div></div>
+          <div class="mini-box"><div class="mini-val" id="bat-balls" style="color:var(--g1)">—</div><div class="mini-lbl">Balls</div></div>
+          <div class="mini-box"><div class="mini-val" id="bat-fours" style="color:var(--blue)">—</div><div class="mini-lbl">Fours</div></div>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+
+    <!-- PUBLIC: no admin controls, just info -->
+    <div class="pub-info mb1">
+      <span class="icon">📡</span>
+      <div class="ui small mb05">Auto-refreshing</div>
+      <div class="muted small">Score updates every 6 seconds</div>
+    </div>
+
+    <!-- Quick match info -->
+    <div class="card mb1">
+      <div class="card-head"><span class="card-title">Match Info</span></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:.6rem;font-family:var(--font-ui);font-size:.87rem">
+          <div class="flex-sb">
+            <span class="muted">Format</span>
+            <span>{{ match.format|upper }} · {{ match.overs }} overs</span>
+          </div>
+          <div class="flex-sb">
+            <span class="muted">Batting</span>
+            <span class="col-g">{{ match.current_batting_team or match.team1 }}</span>
+          </div>
+          <div class="flex-sb">
+            <span class="muted">Bowling</span>
+            <span>{{ match.current_bowling_team or match.team2 }}</span>
+          </div>
+          <div class="flex-sb">
+            <span class="muted">Wides</span>
+            <span style="color:var(--orange)">{{ match.wides }}</span>
+          </div>
+          <div class="flex-sb">
+            <span class="muted">No Balls</span>
+            <span style="color:var(--orange)">{{ match.no_balls }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if match.result == 'In Progress' %}
+    <div class="card mb1" style="border-color:rgba(0,230,118,.2);background:rgba(0,230,118,.03)">
+      <div class="card-body text-c">
+        <div class="badge-live" style="display:inline-flex;margin-bottom:.6rem"><span class="live-dot"></span> LIVE MATCH IN PROGRESS</div>
+        <div class="muted small">Scoreboard updates automatically</div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% endif %}
+
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if current_batsman and current_batsman.balls > 0 %}
+<script>
+  document.getElementById('bat-name').textContent = '{{ current_batsman.player_name }}';
+  document.getElementById('bat-runs').textContent = '{{ current_batsman.runs }}';
+  document.getElementById('bat-balls').textContent = '{{ current_batsman.balls }}';
+  document.getElementById('bat-sr').textContent = '{{ "%.1f"|format((current_batsman.runs/current_batsman.balls)*100) if current_batsman.balls > 0 else 0 }}';
+  document.getElementById('bat-fours').textContent = '{{ current_batsman.fours }}';
+</script>
+{% endif %}
+{% endblock %}

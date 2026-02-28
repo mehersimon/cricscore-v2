@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% set is_admin = is_admin %}
+{% block title %}CricScore — Live Cricket{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-badge">
+    <span class="live-dot"></span>
+    Live Cricket Simulation
+  </div>
+  <h1>CricScore</h1>
+  <p class="hero-sub">Real-time cricket scoring &amp; match management system</p>
+  <div class="hero-btns">
+    <a href="/scoreboard" class="btn btn-primary btn-lg">📺 Live Scoreboard</a>
+    <a href="/leaderboard" class="btn btn-outline btn-lg">🏆 Leaderboard</a>
+  </div>
+</div>
+
+<div class="c pb4">
+
+  <!-- Live match preview -->
+  {% if active_match %}
+  <section>
+    <div class="c-sm">
+      <div class="sb-wrap">
+        <div class="sb-head">
+          <div class="flex-sb" style="margin-bottom:.75rem;justify-content:center;gap:1rem;flex-wrap:wrap">
+            <span class="badge-live"><span class="live-dot"></span> LIVE NOW</span>
+            <span class="muted ui small">{{ active_match.overs }}-over match</span>
+          </div>
+          <div class="sb-teams">
+            <strong>{{ active_match.team1 }}</strong>
+            <span class="vs">VS</span>
+            <strong>{{ active_match.team2 }}</strong>
+          </div>
+
+          {% set inn = active_match.innings %}
+          {% if inn == 2 %}
+          <div class="target-bar">
+            TARGET {{ active_match.target }} — {{ active_match.current_batting_team }} need {{ active_match.target - active_match.team2_score }} more
+          </div>
+          {% endif %}
+
+          <div class="sb-score">
+            {% if inn == 1 %}{{ active_match.team1_score }}/{{ active_match.team1_wickets }}
+            {% else %}{{ active_match.team2_score }}/{{ active_match.team2_wickets }}{% endif %}
+          </div>
+
+          <div class="sb-meta">
+            <div class="sb-meta-item">
+              <div class="lbl">Overs</div>
+              <div class="val">
+                {% if inn == 1 %}{{ active_match.team1_balls // 6 }}.{{ active_match.team1_balls % 6 }}
+                {% else %}{{ active_match.team2_balls // 6 }}.{{ active_match.team2_balls % 6 }}{% endif %}
+                / {{ active_match.overs }}
+              </div>
+            </div>
+            <div class="sb-meta-item">
+              <div class="lbl">Innings</div>
+              <div class="val">{{ active_match.innings }}</div>
+            </div>
+            {% if inn == 2 %}
+            <div class="sb-meta-item">
+              <div class="lbl">1st Inn</div>
+              <div class="val" style="color:var(--gold)">{{ active_match.team1_score }}/{{ active_match.team1_wickets }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="padding:1rem 1.25rem;text-align:center">
+          <a href="/scoreboard" class="btn btn-primary">View Full Scoreboard →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Recent Matches -->
+  <section>
+    <div class="c-md">
+      <div class="sec-head">
+        <h2>Recent Matches</h2>
+      </div>
+
+      {% if matches %}
+      <div style="display:flex;flex-direction:column;gap:.65rem">
+        {% for m in matches %}
+        <div class="rm-item">
+          <div class="flex-sb" style="flex-wrap:wrap;gap:.5rem">
+            <div>
+              <div class="mh-teams">🏏 {{ m.team1 }} <span class="sep">vs</span> {{ m.team2 }} <span class="muted small" style="font-family:var(--font-ui)">{{ m.overs }}ov</span></div>
+              <div style="margin-top:4px">
+                {% if m.result == 'In Progress' %}
+                  <span class="badge-live"><span class="live-dot"></span> LIVE</span>
+                {% elif m.result == 'Abandoned' %}
+                  <span class="badge-done">Abandoned</span>
+                {% else %}
+                  <span class="mh-result">{{ m.result }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-family:var(--font-ui);font-size:.85rem">{{ m.team1 }}: {{ m.team1_score }}/{{ m.team1_wickets }}</div>
+              <div class="muted small" style="margin-top:2px">{{ m.team2 }}: {{ m.team2_score }}/{{ m.team2_wickets }}</div>
+              <div class="muted" style="font-size:.7rem;margin-top:3px">{{ m.created_at }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">
+        <span class="ei">🏏</span>
+        <p>No matches yet</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Feature cards - public info only -->
+  <section>
+    <div class="c-md">
+      <div class="g3">
+        <div class="card">
+          <div class="card-body text-c">
+            <div style="font-size:1.8rem;margin-bottom:.5rem">📺</div>
+            <div class="ui small col-g mb05">Live Score</div>
+            <div class="muted small">Real-time scoreboard updates every few seconds</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body text-c">
+            <div style="font-size:1.8rem;margin-bottom:.5rem">📊</div>
+            <div class="ui small col-go mb05">Full Stats</div>
+            <div class="muted small">Batting, bowling, run rate, strike rate</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body text-c">
+            <div style="font-size:1.8rem;margin-bottom:.5rem">🏆</div>
+            <div class="ui small" style="color:var(--orange)" >Leaderboard</div>
+            <div class="muted small mt05">Top batsmen, bowlers &amp; match history</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

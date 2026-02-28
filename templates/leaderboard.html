@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% set is_admin = false %}
+{% block title %}Leaderboard — CricScore{% endblock %}
+{% block content %}
+
+<div class="c pb4">
+  <section>
+    <div class="c-md">
+      <div class="sec-head">
+        <h2>🏆 Leaderboard</h2>
+        <a href="/scoreboard" class="btn btn-outline btn-sm">📺 Live</a>
+      </div>
+
+      <div id="lb-root" style="text-align:center;padding:2.5rem;color:var(--g1)">
+        <div class="spin" style="margin:0 auto .75rem"></div>
+        <div class="ui small">Loading...</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% endblock %}

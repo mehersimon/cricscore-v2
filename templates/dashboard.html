@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% set is_admin = true %}
+{% block title %}Dashboard — CricScore{% endblock %}
+{% block content %}
+
+<div class="c pb4">
+<section>
+<div class="c-md">
+
+  <div class="sec-head">
+    <h2>⚙️ Admin Dashboard</h2>
+    <div class="flex gap075">
+      {% if active_match %}
+        <a href="/scoreboard" class="btn btn-primary btn-sm">📺 Live</a>
+        <button onclick="CS.resetMatch()" class="btn btn-danger btn-sm">🔄 Reset</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Active match notice -->
+  {% if active_match %}
+  <div class="card mb15" style="border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.04)">
+    <div class="card-body">
+      <div class="flex-sb" style="flex-wrap:wrap;gap:.75rem">
+        <div>
+          <div class="flex gap075 mb05">
+            <span class="badge-live"><span class="live-dot"></span> IN PROGRESS</span>
+          </div>
+          <div class="mh-teams">{{ active_match.team1 }} <span class="sep">vs</span> {{ active_match.team2 }}</div>
+          <div class="muted ui small mt05">{{ active_match.overs }} Overs · Innings {{ active_match.innings }}</div>
+        </div>
+        <a href="/scoreboard" class="btn btn-primary btn-sm">Go to Scoreboard →</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── New Match Setup ─────────────────────────────────── -->
+  <div class="card mb2">
+    <div class="card-head"><span class="card-title">🏏 New Match Setup</span></div>
+    <div class="card-body">
+      <form action="/setup_match" method="POST">
+
+        <!-- Format & Overs -->
+        <div class="g2" style="margin-bottom:1rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Match Format</label>
+            <div class="fmt-toggle">
+              <label class="fmt-opt">
+                <input type="radio" name="format" value="real" checked
+                  onchange="if(CS.playerInputsVisible)CS.buildPlayerInputs();document.getElementById('overs-input').value=20">
+                <div class="fmt-label">
+                  <span class="fmt-icon">🏟️</span>
+                  <div class="fmt-name">Real Cricket</div>
+                  <div class="fmt-desc">11 Players</div>
+                </div>
+              </label>
+              <label class="fmt-opt">
+                <input type="radio" name="format" value="short"
+                  onchange="if(CS.playerInputsVisible)CS.buildPlayerInputs();document.getElementById('overs-input').value=10">
+                <div class="fmt-label">
+                  <span class="fmt-icon">⚡</span>
+                  <div class="fmt-name">Short Circle</div>
+                  <div class="fmt-desc">9 Players</div>
+                </div>
+              </label>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="overs-input">Overs</label>
+            <input type="number" id="overs-input" name="overs" class="form-input" value="20" min="1" max="50" required>
+            <div class="muted small mt05" style="font-family:var(--font-ui)">T20=20 · ODI=50 · T10=10</div>
+          </div>
+        </div>
+
+        <!-- Team Names -->
+        <div class="g2" style="margin-bottom:1rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="team1">Team 1</label>
+            <input type="text" id="team1" name="team1" class="form-input" placeholder="e.g. India" required maxlength="30" oninput="CS.updatePlayerLabels()">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="team2">Team 2</label>
+            <input type="text" id="team2" name="team2" class="form-input" placeholder="e.g. Australia" required maxlength="30" oninput="CS.updatePlayerLabels()">
+          </div>
+        </div>
+
+        <!-- Player Names Toggle -->
+        <div class="mb15">
+          <button type="button" id="pi-btn" onclick="CS.togglePlayerInputs()" class="btn btn-outline btn-sm mb1">
+            ✏️ Enter Player Names (Optional)
+          </button>
+          <div id="pi-sec" style="display:none">
+            <div style="background:rgba(0,230,118,.03);border:1px solid var(--border);border-radius:var(--r);padding:1.1rem">
+              <div class="g2">
+                <div>
+                  <div class="ctrl-title" id="pi-t1-lbl">🏏 Team 1</div>
+                  <div id="pi-t1"></div>
+                </div>
+                <div>
+                  <div class="ctrl-title" id="pi-t2-lbl">🏏 Team 2</div>
+                  <div id="pi-t2"></div>
+                </div>
+              </div>
+            </div>
+            <div class="muted small mt05" style="font-family:var(--font-ui)">💡 Leave blank to auto-fill as "Team Player N"</div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">🚀 Start Match</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Recent Matches ──────────────────────────────────── -->
+  <div class="sec-head">
+    <h2 style="font-family:var(--font-ui);font-size:1rem;letter-spacing:2px;text-transform:uppercase;color:var(--g1)">Recent Matches</h2>
+    {% if recent_matches %}
+    <button onclick="CS.clearAll()" class="btn btn-danger btn-sm">🗑️ Clear All</button>
+    {% endif %}
+  </div>
+
+  {% if recent_matches %}
+  <div id="matches-list" style="display:flex;flex-direction:column;gap:.6rem">
+    {% for m in recent_matches %}
+    <div class="mh-item" id="mr-{{ m.id }}">
+      <div style="flex:1;min-width:0">
+        <div class="mh-teams">{{ m.team1 }} <span class="sep">vs</span> {{ m.team2 }} <span class="muted small" style="font-family:var(--font-ui)">{{ m.overs }}ov</span></div>
+        <div style="display:flex;gap:.9rem;margin-top:4px;flex-wrap:wrap">
+          <span style="font-family:var(--font-ui);font-size:.82rem">{{ m.team1 }}: {{ m.team1_score }}/{{ m.team1_wickets }}</span>
+          <span class="muted" style="font-family:var(--font-ui);font-size:.82rem">{{ m.team2 }}: {{ m.team2_score }}/{{ m.team2_wickets }}</span>
+        </div>
+        <div style="margin-top:4px;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+          {% if m.result == 'In Progress' %}
+            <span class="badge-live" style="font-size:.65rem"><span class="live-dot"></span> LIVE</span>
+          {% elif m.result == 'Abandoned' %}
+            <span class="badge-done">Abandoned</span>
+          {% else %}
+            <span class="mh-result">{{ m.result }}</span>
+          {% endif %}
+          <span class="muted" style="font-size:.7rem">{{ m.created_at }}</span>
+        </div>
+      </div>
+      <div class="flex gap075" style="flex-shrink:0">
+        {% if m.result == 'In Progress' %}
+          <a href="/scoreboard" class="btn btn-outline btn-sm">▶</a>
+        {% endif %}
+        <button onclick="CS.deleteMatch({{ m.id }})" class="btn btn-danger btn-sm" title="Delete">🗑️</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty" style="padding:2rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r)">
+    <span class="ei">📋</span>
+    <p>No matches recorded yet</p>
+  </div>
+  {% endif %}
+
+</div>
+</section>
+</div>
+
+{% endblock %}

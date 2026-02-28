@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080c08">
+  <meta name="description" content="CricScore — Live cricket simulation & scoreboard">
+  <title>{% block title %}CricScore{% endblock %}</title>
+
+  <!-- Preconnect for fast font loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body data-admin="{{ 'true' if is_admin else 'false' }}">
+<div class="wrap">
+
+<!-- ── Navbar ─────────────────────────────────────────── -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <span class="nav-logo-icon">🏏</span>
+      <span class="nav-logo-text">CricScore</span>
+    </a>
+
+    <!-- Desktop links -->
+    <ul class="nav-links">
+      <li><a href="/" class="{{ 'on' if request.endpoint=='index' else '' }}">Home</a></li>
+      <li><a href="/scoreboard" class="{{ 'on' if request.endpoint=='scoreboard' else '' }}">Scoreboard</a></li>
+      <li><a href="/leaderboard" class="{{ 'on' if request.endpoint=='leaderboard_page' else '' }}">Leaderboard</a></li>
+      {% if is_admin %}
+        <li><a href="/dashboard" class="{{ 'on' if request.endpoint=='dashboard' else '' }}">Dashboard</a></li>
+        <li><a href="/logout">Logout</a></li>
+      {% else %}
+        <li><a href="/login" class="nav-admin {{ 'on' if request.endpoint=='login' else '' }}">Admin</a></li>
+      {% endif %}
+    </ul>
+
+    <!-- Hamburger -->
+    <button id="nav-burger" class="nav-burger" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile nav drawer -->
+<div id="nav-drawer" class="nav-drawer" role="dialog" aria-label="Navigation">
+  <ul>
+    <li><a href="/" class="{{ 'on' if request.endpoint=='index' else '' }}">🏠 Home</a></li>
+    <li><a href="/scoreboard" class="{{ 'on' if request.endpoint=='scoreboard' else '' }}">📺 Scoreboard</a></li>
+    <li><a href="/leaderboard" class="{{ 'on' if request.endpoint=='leaderboard_page' else '' }}">🏆 Leaderboard</a></li>
+    {% if is_admin %}
+      <li><a href="/dashboard" class="{{ 'on' if request.endpoint=='dashboard' else '' }}">⚙️ Dashboard</a></li>
+      <li><a href="/logout">🔓 Logout</a></li>
+    {% else %}
+      <li><a href="/login" class="nav-admin {{ 'on' if request.endpoint=='login' else '' }}">🔐 Admin Login</a></li>
+    {% endif %}
+  </ul>
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+  <p>🏏 <span class="acc">CricScore</span> — Cricket Simulation &amp; Management System</p>
+</footer>
+
+</div><!-- /wrap -->
+
+<div id="cs-toast" class="toast"></div>
+<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
